@@ -1,11 +1,20 @@
 {
   "name": "intentional-ui",
   "displayName": "Intentional UI",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Design, edit, review, and verify user interfaces using human–computer interaction principles and the project's design system.",
-  "author": { "name": "kriss-u", "url": "https://github.com/kriss-u" },
+  "author": {
+    "name": "kriss-u",
+    "url": "https://github.com/kriss-u"
+  },
   "homepage": "https://github.com/kriss-u/intentional-ui",
   "repository": "https://github.com/kriss-u/intentional-ui",
   "license": "MIT",
-  "keywords": ["ui", "ux", "hci", "design-review", "accessibility"]
+  "keywords": [
+    "ui",
+    "ux",
+    "hci",
+    "design-review",
+    "accessibility"
+  ]
 }
