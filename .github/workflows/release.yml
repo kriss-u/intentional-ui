@@ -1,0 +1,62 @@
+name: Release intentional-ui
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'intentional-ui/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: intentional-ui-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: git-cliff@2.14.0
+
+      - name: Find the next release
+        id: version
+        run: |
+          context="$RUNNER_TEMP/release-context.json"
+          git cliff --unreleased --context --output "$context"
+          if ! jq -e 'any(.[]; (.commits | length) > 0)' "$context" > /dev/null; then
+            echo "No unreleased conventional commits for intentional-ui."
+            exit 0
+          fi
+
+          tag="$(git cliff --unreleased --bumped-version)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "Tag $tag already exists."
+            exit 0
+          fi
+
+          git cliff --unreleased --tag "$tag" --output "$RUNNER_TEMP/release-notes.md"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the skill package
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          archive="$RUNNER_TEMP/intentional-ui.zip"
+          git archive --format=zip --output "$archive" HEAD LICENSE intentional-ui/
+          gh release create "$RELEASE_TAG" "$archive" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$(git rev-parse HEAD)" \
+            --title "$RELEASE_TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
