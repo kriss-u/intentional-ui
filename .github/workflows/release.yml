@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'intentional-ui/**'
+      - 'skills/intentional-ui/**'
 
 permissions:
   contents: write
@@ -47,6 +47,22 @@ jobs:
           git cliff --unreleased --tag "$tag" --output "$RUNNER_TEMP/release-notes.md"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      - name: Set the version in the plugin manifests
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          for manifest in plugin.json .claude-plugin/plugin.json .codex-plugin/plugin.json .cursor-plugin/plugin.json gemini-extension.json; do
+            jq --arg version "$version" '.version = $version' "$manifest" > "$manifest.tmp"
+            mv "$manifest.tmp" "$manifest"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --message "chore(release): $RELEASE_TAG"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+
       - name: Publish the skill package
         if: steps.version.outputs.tag != ''
         env:
@@ -54,7 +70,11 @@ jobs:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           archive="$RUNNER_TEMP/intentional-ui.zip"
-          git archive --format=zip --output "$archive" HEAD LICENSE intentional-ui/
+          stage="$RUNNER_TEMP/package"
+          mkdir -p "$stage"
+          git archive HEAD skills/intentional-ui | tar -x -C "$stage"
+          cp LICENSE "$stage/skills/intentional-ui/LICENSE"
+          (cd "$stage/skills" && zip -qr "$archive" intentional-ui)
           gh release create "$RELEASE_TAG" "$archive" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$(git rev-parse HEAD)" \

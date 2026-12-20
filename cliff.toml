@@ -10,7 +10,7 @@ body = """
 trim = true
 
 [git]
-include_paths = ["intentional-ui/**"]
+include_paths = ["skills/intentional-ui/**"]
 tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'
 conventional_commits = true
 filter_unconventional = true

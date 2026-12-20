@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "intentional-ui",
+  "description": "The intentional-ui Agent Skill for interface design, review, and verification.",
+  "owner": { "name": "kriss-u", "url": "https://github.com/kriss-u" },
+  "plugins": [
+    {
+      "name": "intentional-ui",
+      "source": "./",
+      "description": "Design, edit, review, and verify user interfaces using human–computer interaction principles and the project's design system.",
+      "category": "design"
+    }
+  ]
+}
